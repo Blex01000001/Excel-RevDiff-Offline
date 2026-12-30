@@ -558,6 +558,7 @@ th.dth:hover{color:var(--accent)}
     <div class="opts" style="margin:0 0 10px">
       <label><input type="checkbox" id="optHideEmpty" checked> <span data-i18n="optHideEmpty"></span></label>
       <label><input type="checkbox" id="optOnlyDiff"> <span data-i18n="optOnlyDiff"></span></label>
+      <label><input type="checkbox" id="optRowNums" checked> <span data-i18n="optRowNums"></span></label>
     </div>
     <div class="toolbar" id="dtool" hidden>
       <b data-i18n="dTitle"></b>
@@ -617,7 +618,7 @@ zh:{
   phCol:'搜尋欄位名稱', btnSuggest:'建議 Key', titSuggest:'依欄位名稱或資料內容，幫你勾選可能的 Key',
   btnReset:'全部清除', btnApply:'套用並開始比對',
   normHint:'比對前正規化：去除前後空白、全形轉半形、忽略大小寫、數字 10 與 10.0 視為相同（有前置 0 的代碼如 007 不會被當成數字）。',
-  optHideEmpty:'隱藏全空欄位', optOnlyDiff:'只顯示 Key 與有差異的欄位',
+  optHideEmpty:'隱藏全空欄位', optOnlyDiff:'只顯示 Key 與有差異的欄位', optRowNums:'顯示 A 列／B 列（原檔列號）',
   dTitle:'數量差值', phQ:'搜尋任何欄位（可用空白分隔多個關鍵字）', expFiltered:'僅匯出目前篩選結果', btnExport:'匯出 .xlsx',
   busyDefault:'處理中…', busyNote:'檔案較大時需要幾秒到數十秒，請稍候', elapsed:n=>`已經過 ${n} 秒`, errCompare:'比對失敗：{0}',
   langTo:'EN', langTip:'Switch to English', themeToLight:'切換為亮色主題', themeToDark:'切換為暗色主題', palTitle:'色系', palTip:'選擇色系', pal_default:'預設', pal_barbie:'夢幻芭比', pal_neon:'七彩霓虹燈', pal_win95:'Win95 復古桌面', pal_boba:'珍珠奶茶', pal_space:'太空銀河', pal_hongbao:'過年紅包', pal_stock:'股市（漲停／跌停）',
@@ -673,7 +674,7 @@ en:{
   phCol:'Search column name', btnSuggest:'Suggest Key', titSuggest:'Tick likely Key columns based on column names or data',
   btnReset:'Clear all', btnApply:'Apply & compare',
   normHint:'Normalization before comparing: trims spaces, converts full-width to half-width, ignores case, and treats 10 and 10.0 as equal (codes with leading zeros such as 007 are not treated as numbers).',
-  optHideEmpty:'Hide empty columns', optOnlyDiff:'Show only Key and changed columns',
+  optHideEmpty:'Hide empty columns', optOnlyDiff:'Show only Key and changed columns', optRowNums:'Show Row A / Row B (original row numbers)',
   dTitle:'Quantity delta', phQ:'Search any column (space-separated keywords)', expFiltered:'Export current filter only', btnExport:'Export .xlsx',
   busyDefault:'Processing…', busyNote:'Large files can take several seconds up to a minute. Please wait.', elapsed:n=>`Elapsed: ${n} s`, errCompare:'Comparison failed: {0}',
   langTo:'中文', langTip:'切換為中文', themeToLight:'Switch to light theme', themeToDark:'Switch to dark theme', palTitle:'Palette', palTip:'Choose a palette', pal_default:'Default', pal_barbie:'Dreamy Barbie', pal_neon:'Rainbow Neon', pal_win95:'Retro Desktop \'95', pal_boba:'Bubble Tea', pal_space:'Galaxy', pal_hongbao:'Lunar New Year', pal_stock:'Stock Market (Limit Up/Down)',
@@ -1054,7 +1055,7 @@ $('#btnSuggest').addEventListener('click', () => {
 $('#btnReset').addEventListener('click', () => {
   draft.key.clear(); draft.cmp.clear(); draft.qty.clear(); renderCfg();
 });
-['optHideEmpty','optOnlyDiff'].forEach(id => $('#'+id).addEventListener('change', renderTable));
+['optHideEmpty','optOnlyDiff','optRowNums'].forEach(id => $('#'+id).addEventListener('change', renderTable));
 $('#btnApply').addEventListener('click', applyConfig);
 
 /* 載入 / 變更檔案後：清掉舊結果，讓使用者重新設定並按「套用」 */
@@ -1326,7 +1327,8 @@ async function runCompare(){
    - 插入 HTML 的資料一律 esc()。
    - 重複 Key／欄位不一致的警告用 <details>，預設收折；不要移除，也不要預設展開。
    - 數量差值是獨立的數字欄（deltaCell），數量儲存格只顯示「舊 → 新」，不要再加 +N 標籤。
-   - 表格一次只畫 pageSize 列（再載入 500 列），避免大量資料卡住。 */
+   - 表格一次只畫 pageSize 列（再載入 500 列），避免大量資料卡住。
+   - 「顯示 A 列／B 列」（optRowNums）只影響畫面，匯出的 .xlsx 一律保留這兩欄。 */
 function renderSummary(){
   const c = R.counts;
   $('#stats').innerHTML = `
@@ -1460,12 +1462,13 @@ function renderTable(){
   $('#cnt').textContent = t('showing', shown.length, R.entries.length);
   $('#btnExport').disabled = !R.entries.length;
   renderDeltaTool();
-  const head = `<tr><th class="cat">${t('hStatus')}</th><th>${t('hChanged')}</th><th>${t('hRowA')}</th><th>${t('hRowB')}</th>${dispCols.map(d => d.delta
+  const showRn = $('#optRowNums').checked;
+  const head = `<tr><th class="cat">${t('hStatus')}</th><th>${t('hChanged')}</th>${showRn ? `<th>${t('hRowA')}</th><th>${t('hRowB')}</th>` : ''}${dispCols.map(d => d.delta
     ? `<th class="dth" data-sort="${esc(d.col)}" title="${t('sortTip')}">${esc(d.label)} ${dSort.col===d.col ? (dSort.dir===-1?'▼':dSort.dir===1?'▲':'⇅') : '⇅'}</th>`
     : `<th class="${R.keyCols.includes(d.col)?'key':''}">${esc(d.label)}</th>`).join('')}</tr>`;
   const part = shown.slice(0, pageSize);
   const body = part.map(e => `<tr class="${e.status}"><td class="cat">${STATUS()[e.status]}</td>
-    <td>${esc(e.changes.map(x=>x.col).join(', '))}</td><td class="rn">${e.a?e.a.rn:''}</td><td class="rn">${e.b?e.b.rn:''}</td>
+    <td>${esc(e.changes.map(x=>x.col).join(', '))}</td>${showRn ? `<td class="rn">${e.a?e.a.rn:''}</td><td class="rn">${e.b?e.b.rn:''}</td>` : ''}
     ${dispCols.map(d => d.delta ? deltaCell(e, d.col) : cellHTML(e, d.col)).join('')}</tr>`).join('');
   $('#tw').innerHTML = shown.length
     ? `<table><thead>${head}</thead><tbody>${body}</tbody></table>` +

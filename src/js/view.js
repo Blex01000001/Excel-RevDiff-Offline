@@ -3,7 +3,8 @@
    - 插入 HTML 的資料一律 esc()。
    - 重複 Key／欄位不一致的警告用 <details>，預設收折；不要移除，也不要預設展開。
    - 數量差值是獨立的數字欄（deltaCell），數量儲存格只顯示「舊 → 新」，不要再加 +N 標籤。
-   - 表格一次只畫 pageSize 列（再載入 500 列），避免大量資料卡住。 */
+   - 表格一次只畫 pageSize 列（再載入 500 列），避免大量資料卡住。
+   - 「顯示 A 列／B 列」（optRowNums）只影響畫面，匯出的 .xlsx 一律保留這兩欄。 */
 function renderSummary(){
   const c = R.counts;
   $('#stats').innerHTML = `
@@ -137,12 +138,13 @@ function renderTable(){
   $('#cnt').textContent = t('showing', shown.length, R.entries.length);
   $('#btnExport').disabled = !R.entries.length;
   renderDeltaTool();
-  const head = `<tr><th class="cat">${t('hStatus')}</th><th>${t('hChanged')}</th><th>${t('hRowA')}</th><th>${t('hRowB')}</th>${dispCols.map(d => d.delta
+  const showRn = $('#optRowNums').checked;
+  const head = `<tr><th class="cat">${t('hStatus')}</th><th>${t('hChanged')}</th>${showRn ? `<th>${t('hRowA')}</th><th>${t('hRowB')}</th>` : ''}${dispCols.map(d => d.delta
     ? `<th class="dth" data-sort="${esc(d.col)}" title="${t('sortTip')}">${esc(d.label)} ${dSort.col===d.col ? (dSort.dir===-1?'▼':dSort.dir===1?'▲':'⇅') : '⇅'}</th>`
     : `<th class="${R.keyCols.includes(d.col)?'key':''}">${esc(d.label)}</th>`).join('')}</tr>`;
   const part = shown.slice(0, pageSize);
   const body = part.map(e => `<tr class="${e.status}"><td class="cat">${STATUS()[e.status]}</td>
-    <td>${esc(e.changes.map(x=>x.col).join(', '))}</td><td class="rn">${e.a?e.a.rn:''}</td><td class="rn">${e.b?e.b.rn:''}</td>
+    <td>${esc(e.changes.map(x=>x.col).join(', '))}</td>${showRn ? `<td class="rn">${e.a?e.a.rn:''}</td><td class="rn">${e.b?e.b.rn:''}</td>` : ''}
     ${dispCols.map(d => d.delta ? deltaCell(e, d.col) : cellHTML(e, d.col)).join('')}</tr>`).join('');
   $('#tw').innerHTML = shown.length
     ? `<table><thead>${head}</thead><tbody>${body}</tbody></table>` +

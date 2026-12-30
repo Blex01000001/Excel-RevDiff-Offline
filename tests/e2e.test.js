@@ -595,6 +595,27 @@ describe('語言與主題', () => {
   });
 });
 
+describe('結果表格的顯示選項', () => {
+  test('「顯示 A 列／B 列」預設勾選；取消後畫面隱藏這兩欄，匯出仍保留', async () => {
+    const { page, errors } = await app();
+    await H.compareDemo(page);
+    const head = () => page.locator('#tw thead th').allInnerTexts();
+    const cells = () => page.locator('#tw tbody tr').first().locator('td').count();
+    const full = await head();
+    assert.equal(await page.isChecked('#optRowNums'), true);
+    assert.deepEqual(full.slice(2, 4), ['Row A', 'Row B']);
+    await page.uncheck('#optRowNums');
+    assert.deepEqual(await head(), full.filter(h => h !== 'Row A' && h !== 'Row B'));
+    assert.equal(await cells(), full.length - 2);
+    assert.equal(await page.locator('#tw td.rn').count(), 0);
+    const book = await H.exportBook(page);
+    assert.deepEqual(book.sheet(1)[0].slice(2, 4).map(c => c.v), ['Row A', 'Row B']);
+    await page.check('#optRowNums');
+    assert.deepEqual(await head(), full);
+    assert.deepEqual(errors, []);
+  });
+});
+
 describe('匯出 .xlsx', () => {
   test('內容、顏色樣式、差值數字欄、摘要工作表（英文介面）', async () => {
     const { page } = await app();

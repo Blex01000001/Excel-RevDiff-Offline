@@ -115,7 +115,7 @@ $('#btnSuggest').addEventListener('click', () => {
 $('#btnReset').addEventListener('click', () => {
   draft.key.clear(); draft.cmp.clear(); draft.qty.clear(); renderCfg();
 });
-['optHideEmpty','optOnlyDiff'].forEach(id => $('#'+id).addEventListener('change', renderTable));
+['optHideEmpty','optOnlyDiff','optRowNums'].forEach(id => $('#'+id).addEventListener('change', renderTable));
 $('#btnApply').addEventListener('click', applyConfig);
 
 /* 載入 / 變更檔案後：清掉舊結果，讓使用者重新設定並按「套用」 */
