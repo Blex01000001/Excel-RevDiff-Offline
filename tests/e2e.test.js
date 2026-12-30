@@ -596,7 +596,7 @@ describe('語言與主題', () => {
 });
 
 describe('結果表格的顯示選項', () => {
-  test('「顯示 A 列／B 列」預設勾選；取消後畫面隱藏這兩欄，匯出仍保留', async () => {
+  test('「顯示 A 列／B 列」預設勾選；取消後畫面與匯出都隱藏這兩欄', async () => {
     const { page, errors } = await app();
     await H.compareDemo(page);
     const head = () => page.locator('#tw thead th').allInnerTexts();
@@ -609,7 +609,9 @@ describe('結果表格的顯示選項', () => {
     assert.equal(await cells(), full.length - 2);
     assert.equal(await page.locator('#tw td.rn').count(), 0);
     const book = await H.exportBook(page);
-    assert.deepEqual(book.sheet(1)[0].slice(2, 4).map(c => c.v), ['Row A', 'Row B']);
+    const rows = book.sheet(1);
+    assert.deepEqual(rows[0].map(c => c.v), await head());
+    assert.deepEqual(rows[1].slice(0, 4).map(c => c.v), ['Modified', 'Qty', 'A001', 'Bolt M8'], '資料列與標題對齊');
     await page.check('#optRowNums');
     assert.deepEqual(await head(), full);
     assert.deepEqual(errors, []);

@@ -92,13 +92,14 @@ function exportXlsx(){
   if (!R) return;
   const list = $('#expFiltered').checked ? shown : R.entries;
   const cols = dispCols.length ? dispCols : COLS.map(c => ({label:c, col:c, delta:false}));
-  const hdr = [t('hStatus'),t('hChanged'),t('hRowA'),t('hRowB'), ...cols.map(d => d.label)].map(v => ({v, s:STY.head}));
+  const showRn = $('#optRowNums').checked;   // 與畫面一致：取消勾選就不輸出 A 列／B 列
+  const hdr = [t('hStatus'),t('hChanged'), ...(showRn ? [t('hRowA'),t('hRowB')] : []), ...cols.map(d => d.label)].map(v => ({v, s:STY.head}));
   const rows = [hdr];
   for (const e of list){
     const base = e.status === 'add' ? STY.add : e.status === 'del' ? STY.del : STY.plain;
     const line = [{v:STATUS()[e.status], s: e.status === 'mod' ? STY.mod : base},
-      {v:e.changes.map(c => c.col).join(', '), s:base},
-      {v:e.a ? e.a.rn : '', s:base}, {v:e.b ? e.b.rn : '', s:base}];
+      {v:e.changes.map(c => c.col).join(', '), s:base}];
+    if (showRn) line.push({v:e.a ? e.a.rn : '', s:base}, {v:e.b ? e.b.rn : '', s:base});
     for (const d of cols){
       const c = d.col;
       if (d.delta){   // 差值欄：輸出成數字，方便在 Excel 內篩選 / 排序 / 加總

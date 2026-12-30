@@ -4,7 +4,7 @@
    - 重複 Key／欄位不一致的警告用 <details>，預設收折；不要移除，也不要預設展開。
    - 數量差值是獨立的數字欄（deltaCell），數量儲存格只顯示「舊 → 新」，不要再加 +N 標籤。
    - 表格一次只畫 pageSize 列（再載入 500 列），避免大量資料卡住。
-   - 「顯示 A 列／B 列」（optRowNums）只影響畫面，匯出的 .xlsx 一律保留這兩欄。 */
+   - 「顯示 A 列／B 列」（optRowNums）同時影響畫面與匯出的 .xlsx（export.js）。 */
 function renderSummary(){
   const c = R.counts;
   $('#stats').innerHTML = `
